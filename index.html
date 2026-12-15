@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpeakFlow Studio｜商務 × 旅遊英文實戰教室</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">SF</div>
+        <div>
+          <h1 class="brand-title">SpeakFlow Studio</h1>
+          <p class="brand-subtitle">上班族商務英文 × 旅遊會話</p>
+        </div>
+      </div>
+
+      <!-- 主題篩選 -->
+      <div class="category-switcher" role="group" aria-label="學習主題篩選">
+        <button class="cat-pill active" data-category="all">全部主題</button>
+        <button class="cat-pill" data-category="business">💼 商務英文</button>
+        <button class="cat-pill" data-category="travel">✈️ 旅遊會話</button>
+      </div>
+
+      <!-- 右側狀態與設定 -->
+      <div class="header-actions">
+        <div class="stats-pill" title="今日學習次數與連續天數">
+          <span class="stat-item">🔥 <strong id="streak-count">0</strong> 天</span>
+          <span class="stat-divider"></span>
+          <span class="stat-item">今日 <strong id="today-count">0</strong> 題</span>
+        </div>
+        <button id="open-settings-btn" class="btn-icon-label" title="設定 Gemini API Key 與語音">
+          <span id="api-status-dot" class="status-dot dot-warn"></span>
+          <span>設定</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 模式切換分頁 -->
+    <nav class="mode-nav" aria-label="學習模式切換">
+      <button class="mode-tab active" data-mode="flashcards">
+        <span class="tab-icon">🗂️</span>
+        <span>單字記憶卡 <small class="tab-badge" id="due-badge">0 待複習</small></span>
+      </button>
+      <button class="mode-tab" data-mode="shadowing">
+        <span class="tab-icon">🎙️</span>
+        <span>聽力跟讀 ＋ AI 回饋</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== 單字記憶卡分頁 ==================== -->
+    <section id="flashcards-view" class="view-section active">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="segmented" role="group" aria-label="複習篩選">
+            <button class="seg-btn active" data-filter="due">待複習優先</button>
+            <button class="seg-btn" data-filter="all">全部單字</button>
+            <button class="seg-btn" data-filter="mastered">已熟練</button>
+          </div>
+          <select id="vocab-subtopic-filter" class="select-input" aria-label="依子主題篩選">
+            <option value="all">所有情境子題</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button id="open-vocab-list-btn" class="btn-secondary">📋 字庫總覽</button>
+          <button id="open-add-vocab-btn" class="btn-primary">＋ 新增單字</button>
+        </div>
+      </div>
+
+      <!-- 進度條 -->
+      <div class="progress-bar-wrap">
+        <div class="progress-meta">
+          <span id="fc-progress-text">第 1 / 24 張</span>
+          <span id="fc-mastery-summary">已熟練 0 / 24</span>
+        </div>
+        <div class="progress-track">
+          <div id="fc-progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- 空狀態（例如全部複習完畢） -->
+      <div id="fc-empty-state" class="empty-card hidden">
+        <div class="empty-icon">🎉</div>
+        <h3>太棒了！目前篩選範圍沒有待複習單字</h3>
+        <p>你可以切換到「全部單字」繼續複習，或切到「聽力跟讀」練習口說實戰！</p>
+        <div class="empty-actions">
+          <button id="fc-show-all-btn" class="btn-primary">瀏覽全部單字</button>
+          <button id="fc-go-shadowing-btn" class="btn-secondary">前往聽力跟讀</button>
+        </div>
+      </div>
+
+      <!-- 3D 單字卡舞台 -->
+      <div id="fc-stage" class="fc-stage">
+        <div id="flashcard" class="flashcard" tabindex="0" role="button" aria-label="點擊翻轉單字卡">
+          <!-- 正面 -->
+          <div class="card-face card-front">
+            <div class="card-top-meta">
+              <div class="tag-group">
+                <span id="fc-cat-badge" class="badge badge-business">商務英文</span>
+                <span id="fc-subtopic-badge" class="badge badge-neutral">會議溝通</span>
+              </div>
+              <span id="fc-srs-badge" class="srs-badge srs-new">新單字</span>
+            </div>
+
+            <div class="card-center-front">
+              <h2 id="fc-word" class="word-display">touch base</h2>
+              <div class="phonetic-row">
+                <span id="fc-pos" class="pos-tag">phr. v.</span>
+                <span id="fc-phonetic" class="phonetic-text">/tʌtʃ beɪs/</span>
+              </div>
+              <div class="audio-btn-group">
+                <button id="fc-speak-normal" class="btn-audio" type="button">🔊 標準發音</button>
+                <button id="fc-speak-slow" class="btn-audio btn-audio-soft" type="button">🐢 慢速 0.75x</button>
+              </div>
+            </div>
+
+            <div class="card-footer-hint">
+              點擊卡片或按 <kbd>Space</kbd> 查看中文與商務/旅遊例句
+            </div>
+          </div>
+
+          <!-- 背面 -->
+          <div class="card-face card-back">
+            <div class="card-top-meta">
+              <div class="tag-group">
+                <span id="fc-back-word" class="back-word-mini">touch base</span>
+                <span id="fc-back-pos" class="pos-tag">phr. v.</span>
+              </div>
+              <button id="fc-back-speak-word" class="btn-chip" type="button">🔊 讀單字</button>
+            </div>
+
+            <div class="card-back-body">
+              <div class="meaning-box">
+                <span class="label-mini">中文釋義</span>
+                <p id="fc-meaning" class="meaning-text">簡短聯繫、更新近況、對一下進度</p>
+              </div>
+
+              <div class="example-box">
+                <div class="example-header">
+                  <span class="label-mini">實戰例句</span>
+                  <button id="fc-speak-example" class="btn-chip" type="button">🔊 朗讀例句</button>
+                </div>
+                <p id="fc-example-en" class="example-en"></p>
+                <p id="fc-example-zh" class="example-zh"></p>
+              </div>
+
+              <div class="tip-box">
+                <span class="tip-icon">💡</span>
+                <p id="fc-tip" class="tip-text"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SRS 記憶評分列（翻面後啟用） -->
+        <div id="srs-controls" class="srs-controls hidden">
+          <p class="srs-prompt">這張單字記得有多熟？系統會依你的選擇安排下次複習時間：</p>
+          <div class="srs-buttons">
+            <button class="srs-btn srs-again" data-quality="1">
+              <span class="srs-label">再練一次</span>
+              <span class="srs-next" id="next-again">稍後重出</span>
+              <kbd>1</kbd>
+            </button>
+            <button class="srs-btn srs-hard" data-quality="2">
+              <span class="srs-label">有點模糊</span>
+              <span class="srs-next" id="next-hard">1 天後</span>
+              <kbd>2</kbd>
+            </button>
+            <button class="srs-btn srs-good" data-quality="3">
+              <span class="srs-label">記住了</span>
+              <span class="srs-next" id="next-good">3 天後</span>
+              <kbd>3</kbd>
+            </button>
+            <button class="srs-btn srs-easy" data-quality="4">
+              <span class="srs-label">超熟練</span>
+              <span class="srs-next" id="next-easy">7 天後</span>
+              <kbd>4</kbd>
+            </button>
+          </div>
+        </div>
+
+        <!-- 上一張 / 下一張導覽 -->
+        <div class="fc-nav-row">
+          <button id="fc-prev-btn" class="btn-ghost">← 上一張</button>
+          <span class="shortcut-hint">快捷鍵：<kbd>Space</kbd> 翻面 · <kbd>R</kbd> 發音 · <kbd>1-4</kbd> 評分</span>
+          <button id="fc-next-btn" class="btn-ghost">下一張 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 聽力跟讀 + AI 回饋分頁 ==================== -->
+    <section id="shadowing-view" class="view-section">
+      <div class="shadowing-layout">
+        <!-- 左欄：句庫清單 -->
+        <aside class="sentence-sidebar">
+          <div class="sidebar-header">
+            <h3>情境句庫 <span id="shadow-count-badge" class="count-pill">16</span></h3>
+            <button id="open-add-shadow-btn" class="btn-chip-primary">＋ 自訂句</button>
+          </div>
+          <div id="sentence-list" class="sentence-list"></div>
+        </aside>
+
+        <!-- 右欄：跟讀練習區 -->
+        <div class="shadowing-workspace">
+          <!-- 1. 聽力範本區 -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div class="tag-group">
+                <span id="sh-cat-badge" class="badge badge-business">商務英文</span>
+                <span id="sh-subtopic-badge" class="badge badge-neutral">會議開場</span>
+                <span id="sh-diff-badge" class="badge badge-outline">基礎</span>
+              </div>
+              <div class="toggle-group">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="blind-mode-toggle" />
+                  <span>🙈 盲聽遮字</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="show-zh-toggle" checked />
+                  <span>顯示中文</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sentence-display-box">
+              <p id="sh-target-en" class="target-en"></p>
+              <p id="sh-target-zh" class="target-zh"></p>
+            </div>
+
+            <div class="focus-tip-bar">
+              <span>🎯 <strong>跟讀重點：</strong></span>
+              <span id="sh-key-focus"></span>
+            </div>
+
+            <!-- 語音播放控制 -->
+            <div class="player-controls">
+              <button id="sh-play-btn" class="btn-primary btn-play">🔊 播放範本</button>
+              <button id="sh-stop-btn" class="btn-secondary hidden">⏹ 停止</button>
+
+              <div class="speed-group" role="group" aria-label="播放語速">
+                <span class="speed-label">語速</span>
+                <button class="speed-btn" data-rate="0.7">0.7x</button>
+                <button class="speed-btn" data-rate="0.85">0.85x</button>
+                <button class="speed-btn active" data-rate="1.0">1.0x</button>
+                <button class="speed-btn" data-rate="1.15">1.15x</button>
+              </div>
+
+              <label class="toggle-chip loop-chip">
+                <input type="checkbox" id="loop-toggle" />
+                <span>🔁 循環跟讀</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 2. 錄音跟讀與即時比對區 -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>🎙️ 換你跟讀練習</h3>
+              <span id="speech-support-badge" class="support-badge">檢查麥克風支援中...</span>
+            </div>
+
+            <div class="recorder-area">
+              <button id="sh-record-btn" class="record-btn" type="button">
+                <span class="record-mic-icon">🎙️</span>
+                <span id="sh-record-label">點擊開始跟讀錄音</span>
+              </button>
+              <p id="sh-record-hint" class="record-hint">建議先聽 1～2 遍，再按下錄音用英文完整念出句子（使用 Chrome / Edge 辨識最穩定）。</p>
+            </div>
+
+            <div class="transcript-box">
+              <div class="transcript-header">
+                <label for="sh-transcript-input">辨識結果（可直接微調或手動輸入測試 AI 回饋）</label>
+                <button id="sh-clear-transcript-btn" class="btn-link" type="button">清除</button>
+              </div>
+              <textarea
+                id="sh-transcript-input"
+                class="transcript-textarea"
+                rows="2"
+                placeholder="按下上方錄音鍵開始說英文，這裡會即時顯示你的口說文字..."
+              ></textarea>
+            </div>
+
+            <!-- 即時本機字詞比對 -->
+            <div id="local-diff-box" class="local-diff-box hidden">
+              <div class="diff-header">
+                <span>⚡ 即時字詞比對</span>
+                <span id="local-score-pill" class="score-pill">準確度 0%</span>
+              </div>
+              <div id="local-diff-words" class="diff-words"></div>
+              <div class="diff-legend">
+                <span><i class="dot dot-ok"></i>念對</span>
+                <span><i class="dot dot-miss"></i>漏字 / 未辨識</span>
+                <span><i class="dot dot-extra"></i>多出 / 誤讀</span>
+              </div>
+            </div>
+
+            <!-- Gemini AI 深度分析觸發按鈕 -->
+            <div class="ai-trigger-row">
+              <button id="sh-ai-feedback-btn" class="btn-ai" type="button">
+                <span>✨ 請 Gemini AI 老師深度點評</span>
+              </button>
+              <span id="ai-key-inline-hint" class="ai-inline-hint"></span>
+            </div>
+          </div>
+
+          <!-- 3. Gemini AI 回饋結果卡片 -->
+          <div id="ai-feedback-card" class="panel-card ai-card hidden">
+            <div class="panel-header">
+              <div class="ai-title-wrap">
+                <span class="ai-sparkle">✨</span>
+                <h3>Gemini AI 跟讀診斷報告</h3>
+              </div>
+              <div id="ai-score-badge" class="ai-score-badge">-- / 100</div>
+            </div>
+
+            <!-- 載入中 -->
+            <div id="ai-loading" class="ai-loading hidden">
+              <div class="spinner"></div>
+              <p>Gemini AI 正在分析你的漏字、發音陷阱與道地表達...</p>
+            </div>
+
+            <!-- 錯誤訊息 -->
+            <div id="ai-error" class="ai-error hidden"></div>
+
+            <!-- 回饋內容 -->
+            <div id="ai-result-content" class="ai-result-content hidden">
+              <div class="ai-summary-banner">
+                <p id="ai-summary-text"></p>
+              </div>
+
+              <div class="ai-grid">
+                <div class="ai-block">
+                  <h4>🔍 漏字與發音 / 辨識診斷</h4>
+                  <ul id="ai-pronunciation-list" class="ai-list"></ul>
+                </div>
+                <div class="ai-block">
+                  <h4>📝 文法與職場 / 旅遊語氣分析</h4>
+                  <p id="ai-grammar-text" class="ai-paragraph"></p>
+                </div>
+              </div>
+
+              <div class="ai-block ai-alternatives-block">
+                <h4>💬 更道地的替代說法（點喇叭可直接跟讀）</h4>
+                <div id="ai-alternatives-list" class="alternatives-list"></div>
+              </div>
+
+              <div class="ai-tip-footer">
+                <strong>🚀 下次跟讀練習重點：</strong>
+                <span id="ai-next-tip"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 設定 Modal ==================== -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settings-title">⚙️ 系統與 Gemini AI 設定</h3>
+        <button class="modal-close" data-close-modal="settings-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="server-key-status-box" class="info-banner">
+          正在檢查伺服器連線狀態...
+        </div>
+
+        <div class="form-group">
+          <label for="gemini-api-key-input">自訂 Gemini API Key（選填，僅存在你的瀏覽器本機）</label>
+          <div class="input-with-btn">
+            <input type="password" id="gemini-api-key-input" class="text-input" placeholder="AIzaSy..." autocomplete="off" />
+            <button id="toggle-key-visibility" class="btn-secondary" type="button">顯示</button>
+          </div>
+          <p class="field-hint">
+            若已在專案資料夾設定 <code>.env</code> 的 <code>GEMINI_API_KEY</code>，這裡可留空。尚未有金鑰？可至
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> 免費申請。
+          </p>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="gemini-model-select">Gemini 模型</label>
+            <select id="gemini-model-select" class="select-input full-width">
+              <option value="gemini-2.5-flash">gemini-2.5-flash（推薦・快速精準）</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（超快省額度）</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash（穩定備用）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tts-voice-select">英文朗讀語音（瀏覽器內建）</label>
+            <select id="tts-voice-select" class="select-input full-width">
+              <option value="">自動選擇最佳英文語音</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <div class="form-group">
+          <label>學習紀錄備份與還原（localStorage）</label>
+          <div class="data-actions">
+            <button id="export-data-btn" class="btn-secondary" type="button">⬇️ 匯出紀錄 JSON</button>
+            <label class="btn-secondary file-btn">
+              ⬆️ 匯入紀錄
+              <input type="file" id="import-data-input" accept=".json" hidden />
+            </label>
+            <button id="reset-progress-btn" class="btn-danger-outline" type="button">🗑️ 重置學習進度</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close-modal="settings-modal" type="button">取消</button>
+        <button id="save-settings-btn" class="btn-primary" type="button">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 新增單字 Modal ==================== -->
+  <div id="add-vocab-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-vocab-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="add-vocab-title">＋ 新增自訂單字卡</h3>
+        <button class="modal-close" data-close-modal="add-vocab-modal" aria-label="關閉">✕</button>
+      </div>
+      <form id="add-vocab-form" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="new-word">英文單字 / 片語 *</label>
+            <input type="text" id="new-word" class="text-input" required placeholder="例如：follow up" />
+          </div>
+          <div class="form-group">
+            <label for="new-phonetic">音標（選填）</label>
+            <input type="text" id="new-phonetic" class="text-input" placeholder="例如：/ˈfɒl.oʊ ʌp/" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="new-category">分類</label>
+            <select id="new-category" class="select-input full-width">
+              <option value="business">💼 商務英文</option>
+              <option value="travel">✈️ 旅遊會話</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="new-subtopic">情境子題</label>
+            <input type="text" id="new-subtopic" class="text-input" placeholder="例如：Email 溝通 / 機場海關" value="自訂字卡" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new-meaning">中文釋義 *</label>
+          <input type="text" id="new-meaning" class="text-input" required placeholder="例如：後續追蹤、跟進確認" />
+        </div>
+        <div class="form-group">
+          <label for="new-example">英文例句 *</label>
+          <input type="text" id="new-example" class="text-input" required placeholder="例如：I'm writing to follow up on our meeting." />
+        </div>
+        <div class="form-group">
+          <label for="new-example-zh">例句中文翻譯</label>
+          <input type="text" id="new-example-zh" class="text-input" placeholder="例如：我寫信是為了跟進我們上次的會議。" />
+        </div>
+        <div class="form-group">
+          <label for="new-tip">實戰小提醒（選填）</label>
+          <input type="text" id="new-tip" class="text-input" placeholder="例如：商務書信開場超實用！" />
+        </div>
+        <div class="modal-footer modal-footer-inline">
+          <button class="btn-secondary" data-close-modal="add-vocab-modal" type="button">取消</button>
+          <button type="submit" class="btn-primary">加入字庫</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 新增自訂跟讀句 Modal ==================== -->
+  <div id="add-shadow-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-shadow-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="add-shadow-title">＋ 新增自訂跟讀句</h3>
+        <button class="modal-close" data-close-modal="add-shadow-modal" aria-label="關閉">✕</button>
+      </div>
+      <form id="add-shadow-form" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="new-sh-category">分類</label>
+            <select id="new-sh-category" class="select-input full-width">
+              <option value="business">💼 商務英文</option>
+              <option value="travel">✈️ 旅遊會話</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="new-sh-subtopic">情境標籤</label>
+            <input type="text" id="new-sh-subtopic" class="text-input" placeholder="例如：客戶簡報 / 咖啡廳點餐" value="自訂練習" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new-sh-en">英文句子 *</label>
+          <textarea id="new-sh-en" class="transcript-textarea" rows="2" required placeholder="輸入想練習跟讀的英文句子..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="new-sh-zh">中文意思（選填）</label>
+          <input type="text" id="new-sh-zh" class="text-input" placeholder="輸入中文翻譯..." />
+        </div>
+        <div class="modal-footer modal-footer-inline">
+          <button class="btn-secondary" data-close-modal="add-shadow-modal" type="button">取消</button>
+          <button type="submit" class="btn-primary">加入跟讀清單</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 字庫總覽 Modal ==================== -->
+  <div id="vocab-list-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vocab-list-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="vocab-list-title">📋 單字庫總覽</h3>
+        <button class="modal-close" data-close-modal="vocab-list-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="search" id="vocab-search-input" class="text-input search-bar" placeholder="搜尋英文單字或中文意思..." />
+        <div id="vocab-overview-list" class="vocab-overview-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
