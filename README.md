@@ -40,3 +40,19 @@ python3 server.py
 2. 在 **Build and deployment** 中，將 Branch 選為 `main`、資料夾選為 `/ (root)` 並按 **Save**。
 3. 等待約 1 分鐘後，即可透過 `https://<你的帳號>.github.io/EnglishStudy/` 開啟網頁。
 4. 在 GitHub Pages 上使用 AI 回饋時，請點選網頁右上角**「設定」**填入自己的 Gemini API Key（僅安全存於使用者自己的瀏覽器，不會暴露在 GitHub 程式碼中）。
+
+---
+
+## 🤖 啟用每週自動更新題庫（GitHub Actions）
+
+本專案已內建 `.github/workflows/update-content.yml` 與 `scripts/update_content.py`，會在**每週一台灣時間早上 8:00** 自動呼叫 Gemini API 新增商務與旅遊單字卡與跟讀句，並自動提交回 `main` 分支（GitHub Pages 會隨之自動更新）。
+
+只需設定 1 個 Secret 即可啟用：
+1. 打開你的 GitHub 專案頁面 → **Settings** → 左欄 **Secrets and variables** → **Actions**。
+2. 點擊 **New repository secret**：
+   - **Name**：`GEMINI_API_KEY`
+   - **Secret**：貼上你在 [Google AI Studio](https://aistudio.google.com/apikey) 申請的免費 API Key
+3. 點擊 **Add secret** 完成！
+
+**想立刻測試看看？**
+前往專案上方的 **Actions** 分頁 → 點左側 **Weekly English Content Update** → 點右側 **Run workflow** 按鈕，就能馬上觸發一次題庫更新（還可以自由填寫想生成的主題，例如「科技業英文面試」或「東京自由行」）。

@@ -1,0 +1,10 @@
+# 敏感設定檔（絕不可上傳至公開 GitHub）
+.env
+.env.local
+
+# macOS 與編輯器暫存檔
+.DS_Store
+__pycache__/
+*.pyc
+.vscode/
+.idea/

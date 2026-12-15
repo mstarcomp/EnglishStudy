@@ -228,6 +228,31 @@
   }
 
   // ==================== 頂部狀態與伺服器連線偵測 ====================
+  function isRecentAddition(addedAt) {
+    if (!addedAt) return false;
+    const latest = window.ENGLISH_STUDY_DATA?.meta?.lastUpdated;
+    if (latest && addedAt === latest) {
+      // 創站第一批若全都是同一天則只在已有多次更新後特別強調，或保留 7 天內標記
+      const vocabDates = new Set((window.ENGLISH_STUDY_DATA.vocab || []).map((v) => v.addedAt).filter(Boolean));
+      if (vocabDates.size > 1) return true;
+    }
+    const ts = new Date(addedAt + "T00:00:00").getTime();
+    return !Number.isNaN(ts) && Date.now() - ts <= 7 * DAY_MS;
+  }
+
+  function renderContentMeta() {
+    const el = $("content-update-info");
+    if (!el) return;
+    const meta = window.ENGLISH_STUDY_DATA?.meta;
+    const totalV = (window.ENGLISH_STUDY_DATA?.vocab || []).length;
+    const totalS = (window.ENGLISH_STUDY_DATA?.shadowing || []).length;
+    if (meta && meta.lastUpdated) {
+      el.textContent = `🔄 題庫最後更新：${meta.lastUpdated}（${meta.lastTheme || "每週精選"}）｜內建 ${totalV} 張單字卡 · ${totalS} 組跟讀句`;
+    } else {
+      el.textContent = `📚 內建 ${totalV} 張單字卡 · ${totalS} 組跟讀句`;
+    }
+  }
+
   function renderStats() {
     const today = todayStr();
     const count = persisted.stats.todayDate === today ? persisted.stats.todayCount : 0;
@@ -397,6 +422,7 @@
     catBadge.className = `badge ${isBiz ? "badge-business" : "badge-travel"}`;
 
     $("fc-subtopic-badge").textContent = card.subtopic || "綜合";
+    $("fc-new-badge").classList.toggle("hidden", !isRecentAddition(card.addedAt));
 
     const srsStatus = getCardSrsStatus(card.id);
     const srsBadge = $("fc-srs-badge");
@@ -592,9 +618,13 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `sentence-item ${current && current.id === item.id ? "active" : ""}`;
+      const isNew = isRecentAddition(item.addedAt);
       btn.innerHTML = `
         <div class="sentence-item-top">
-          <span class="badge ${item.category === "business" ? "badge-business" : "badge-travel"}">${escapeHtml(item.subtopic)}</span>
+          <div class="tag-group" style="gap:4px;">
+            <span class="badge ${item.category === "business" ? "badge-business" : "badge-travel"}">${escapeHtml(item.subtopic)}</span>
+            ${isNew ? `<span class="badge badge-new" style="font-size:10px;padding:1px 6px;">NEW</span>` : ""}
+          </div>
           ${scoreRec ? `<span class="sentence-score-tag">最高 ${scoreRec.bestScore}%</span>` : `<span style="font-size:11px;color:var(--text-light);">${escapeHtml(item.difficulty || "練習")}</span>`}
         </div>
         <div class="sentence-item-en">${escapeHtml(item.en)}</div>
@@ -1378,6 +1408,7 @@
     renderShadowingList();
     renderShadowingWorkspace();
     renderStats();
+    renderContentMeta();
     detectServerConfig();
   }
 
